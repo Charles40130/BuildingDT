@@ -1,0 +1,51 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: buildingtwin_db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: admin
+      POSTGRES_DB: buildingtwin
+    volumes:
+      - buildingtwin_data:/var/lib/postgresql/data 
+      - ./sql/init_db.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - twin_net
+
+  backend:
+    build:
+      context: ./backend
+    container_name: buildingtwin_backend
+    restart: always
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: buildingtwin
+      DB_USER: postgres
+      DB_PASSWORD: admin
+    ports:
+      - "8888:8888"
+    depends_on:
+      - db
+    networks:
+      - twin_net
+
+  frontend:
+    # Need to create Dockerfile in frontend
+    build:
+      context: ./frontend
+    container_name: buildingtwin_frontend
+    restart: always
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+    networks:
+      - twin_net
+
+volumes:
+  buildingtwin_data:
+
+networks:
+  twin_net:
